@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplication Visualiser – P5 Math</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #e8f5e9);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #1a237e;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: #555;
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      padding: 28px;
+      width: 100%;
+      max-width: 700px;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #333;
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      width: 160px;
+      accent-color: #3f51b5;
+    }
+
+    .num-display {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #3f51b5;
+      min-width: 40px;
+      text-align: center;
+    }
+
+    .equation {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #1a237e;
+      margin: 16px 0 8px;
+    }
+
+    .equation span.a { color: #e53935; }
+    .equation span.b { color: #1e88e5; }
+    .equation span.result { color: #43a047; }
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 8px 18px;
+      border: 2px solid #3f51b5;
+      border-radius: 24px;
+      background: white;
+      color: #3f51b5;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #3f51b5;
+      color: white;
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: #e8eaf6;
+    }
+
+    /* ── ARRAY VIEW ── */
+    #array-view {
+      overflow-x: auto;
+    }
+
+    #dot-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
+      padding: 8px;
+    }
+
+    .dot-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e53935;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* ── GROUPS VIEW ── */
+    #groups-view {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .group-box {
+      border: 3px solid #1e88e5;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: #e3f2fd;
+      animation: popIn 0.3s ease;
+      max-width: 160px;
+    }
+
+    .group-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1e88e5;
+    }
+
+    .group-label {
+      width: 100%;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1565c0;
+      margin-top: 4px;
+    }
+
+    /* ── BAR MODEL VIEW ── */
+    #bar-view {
+      padding: 8px;
+    }
+
+    .bar-container {
+      margin-bottom: 16px;
+    }
+
+    .bar-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .bar-segment {
+      height: 40px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: white;
+      transition: width 0.4s ease;
+      animation: slideIn 0.4s ease;
+      min-width: 30px;
+    }
+
+    @keyframes slideIn {
+      from { transform: scaleX(0); opacity: 0; transform-origin: left; }
+      to   { transform: scaleX(1); opacity: 1; }
+    }
+
+    /* ── NUMBER LINE VIEW ── */
+    #numline-view {
+      padding: 8px;
+      overflow-x: auto;
+    }
+
+    #numline-canvas {
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* ── FACT FAMILY ── */
+    .fact-family {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .fact-card {
+      background: #f3e5f5;
+      border: 2px solid #ab47bc;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #6a1b9a;
+      text-align: center;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #555;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<h1>✖️ Multiplication Visualiser</h1>
+<p class="subtitle">P5 Primary Mathematics – Interactive Visual Tool</p>
+
+<!-- Controls -->
+<div class="card">
+  <div class="controls">
+    <div class="control-group">
+      <label>First Number (A)</label>
+      <input type="range" id="sliderA" min="1" max="12" value="3">
+      <div class="num-display" id="dispA">3</div>
+    </div>
+    <div style="font-size:2rem; font-weight:700; color:#888; padding-bottom:8px;">×</div>
+    <div class="control-group">
+      <label>Second Number (B)</label>
+      <input type="range" id="sliderB" min="1" max="12" value="4">
+      <div class="num-display" id="dispB">4</div>
+    </div>
+  </div>
+  <div class="equation">
+    <span class="a" id="eqA">3</span>
+    &nbsp;×&nbsp;
+    <span class="b" id="eqB">4</span>
+    &nbsp;=&nbsp;
+    <span class="result" id="eqResult">12</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('array')">🔴 Array</button>
+  <button class="tab-btn" onclick="switchTab('groups')">🔵 Groups</button>
+  <button class="tab-btn" onclick="switchTab('bar')">📊 Bar Model</button>
+  <button class="tab-btn" onclick="switchTab('numline')">📏 Number Line</button>
+  <button class="tab-btn" onclick="switchTab('facts')">🧮 Fact Family</button>
+</div>
+
+<!-- Views -->
+<div class="card" id="view-array">
+  <div class="section-title" id="array-title">3 rows × 4 columns = 12 dots</div>
+  <div id="array-view">
+    <div id="dot-grid"></div>
+  </div>
+</div>
+
+<div class="card hidden" id="view-groups">
+  <div class="section-title" id="groups-title">3 groups of 4</div>
+  <div id="groups-view"></div>
+</div>
+
+<div class="card hidden" id="view-bar">
+  <div class="section-title" id="bar-title">Bar Model: 3 × 4</div>
+  <div id="bar-view"></div>
+</div>
+
+<div class="card hidden" id="view-numline">
+  <div class="section-title" id="numline-title">Number Line: 3 jumps of 4</div>
+  <div id="numline-view">
+    <canvas id="numline-canvas" width="620" height="130"></canvas>
+  </div>
+</div>
+
+<div class="card hidden" id="view-facts">
+  <div class="section-title">Fact Family</div>
+  <div class="fact-family" id="fact-family"></div>
+</div>
+
+<script>
+  let A = 3, B = 4;
+  let currentTab = 'array';
+
+  const sliderA = document.getElementById('sliderA');
+  const sliderB = document.getElementById('sliderB');
+
+  sliderA.addEventListener('input', () => { A = +sliderA.value; update(); });
+  sliderB.addEventListener('input', () => { B = +sliderB.value; update(); });
+
+  function update() {
+    const R = A * B;
+    document.getElementById('dispA').textContent = A;
+    document.getElementById('dispB').textContent = B;
+    document.getElementById('eqA').textContent = A;
+    document.getElementById('eqB').textContent = B;
+    document.getElementById('eqResult').textContent = R;
+    renderCurrentTab();
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', ['array','groups','bar','numline','facts'][i] === tab);
+    });
+    ['array','groups','bar','numline','facts'].forEach(t => {
+      document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+    });
+    renderCurrentTab();
+  }
+
+  function renderCurrentTab() {
+    if (currentTab === 'array')   renderArray();
+    if (currentTab === 'groups')  renderGroups();
+    if (currentTab === 'bar')     renderBar();
+    if (currentTab === 'numline') renderNumberLine();
+    if (currentTab === 'facts')   renderFacts();
+  }
+
+  /* ── ARRAY ── */
+  function renderArray() {
+    document.getElementById('array-title').textContent =
+      `${A} rows × ${B} columns = ${A*B} dots`;
+    const grid = document.getElementById('dot-grid');
+    grid.innerHTML = '';
+    for (let r = 0; r < A; r++) {
+      const row = document.createElement('div');
+      row.className = 'dot-row';
+      for (let c = 0; c < B; c++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dot.style.animationDelay = (r * B + c) * 20 + 'ms';
+        row.appendChild(dot);
+      }
+      grid.appendChild(row);
+    }
+  }
+
+  /* ── GROUPS ── */
+  function renderGroups() {
+    document.getElementById('groups-title').textContent =
+      `${A} groups of ${B}`;
+    const container = document.getElementById('groups-view');
+    container.innerHTML = '';
+    const colors = ['#1e88e5','#e53935','#43a047','#fb8c00','#8e24aa','#00acc1'];
+    for (let g = 0; g < A; g++) {
+      const box = document.createElement('div');
+      box.className = 'group-box';
+      const col = colors[g % colors.length];
+      box.style.borderColor = col;
+      box.style.background = col + '22';
+      for (let i = 0; i < B; i++) {
+        const d = document.createElement('div');
+        d.className = 'group-dot';
+        d.style.background = col;
+        box.appendChild(d);
+      }
+      const lbl = document.createElement('div');
+      lbl.className = 'group-label';
+      lbl.style.color = col;
+      lbl.textContent = `Group ${g+1}`;
+      box.appendChild(lbl);
+      container.appendChild(box);
+    }
+  }
+
+  /* ── BAR MODEL ── */
+  function renderBar() {
+    document.getElementById('bar-title').textContent =
+      `Bar Model: ${A} × ${B} = ${A*B}`;
+    const view = document.getElementById('bar-view');
+    view.innerHTML = '';
+
+    const colors = ['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa',
+                    '#00acc1','#f06292','#aed581','#ffca28','#26c6da','#7e57c2','#ff7043'];
+
+    // Individual bars (one per group)
+    const bc1 = document.createElement('div');
+    bc1.className = 'bar-container';
+    const bl1 = document.createElement('div');
+    bl1.className = 'bar-label';
+    bl1.textContent = `${A} groups of ${B}:`;
+    bc1.appendChild(bl1);
+    const track1 = document.createElement('div');
+    track1.className = 'bar-track';
+    for (let i = 0; i < A; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'bar-segment';
+      seg.style.background = colors[i % colors.length];
+      seg.style.width = Math.max(30, B * 18) + 'px';
+      seg.style.animationDelay = i * 60 + 'ms';
+      seg.textContent = B;
+      track1.appendChild(seg);
+    }
+    bc1.appendChild(track1);
+    view.appendChild(bc1);
+
+    // Total bar
+    const bc2 = document.createElement('div');
+    bc2.className = 'bar-container';
+    const bl2 = document.createElement('div');
+    bl2.className = 'bar-label';
+    bl2.textContent = `Total = ${A*B}:`;
+    bc2.appendChild(bl2);
+    const track2 = document.createElement('div');
+    track2.className = 'bar-track';
+    const total = document.createElement('div');
+    total.className = 'bar-segment';
+    total.style.background = 'linear-gradient(90deg, #43a047, #1b5e20)';
+    total.style.width = Math.max(60, A * Math.max(30, B * 18) + (A-1)*3) + 'px';
+    total.textContent = A * B;
+    track2.appendChild(total);
+    bc2.appendChild(track2);
+    view.appendChild(bc2);
+  }
+
+  /* ── NUMBER LINE ── */
+  function renderNumberLine() {
+    document.getElementById('numline-title').textContent =
+      `Number Line: ${A} jumps of ${B} = ${A*B}`;
+    const canvas = document.getElementById('numline-canvas');
+    const ctx = canvas.getContext('2d');
+    const total = A * B;
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const margin = 40;
+    const lineY = 90;
+    const usable = W - margin * 2;
+    const step = usable / (total === 0 ? 1 : total);
+
+    // Draw axis line
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(margin, lineY);
+    ctx.lineTo(W - margin, lineY);
+    ctx.stroke();
+
+    // Tick marks and labels
+    for (let i = 0; i <= total; i++) {
+      const x = margin + i * step;
+      ctx.strokeStyle = '#999';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, lineY - 6);
+      ctx.lineTo(x, lineY + 6);
+      ctx.stroke();
+      if (i % B === 0 || total <= 12) {
+        ctx.fillStyle = '#333';
+        ctx.font = '12px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(i, x, lineY + 20);
+      }
+    }
+
+    // Draw arcs for each jump
+    const arcColors = ['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa',
+                       '#00acc1','#f06292','#aed581','#ffca28','#26c6da','#7e57c2','#ff7043'];
+    for (let j = 0; j < A; j++) {
+      const x1 = margin + j * B * step;
+      const x2 = margin + (j + 1) * B * step;
+      const mx = (x1 + x2) / 2;
+      const arcH = 35 + (j % 2) * 10;
+      const col = arcColors[j % arcColors.length];
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, lineY);
+      ctx.quadraticCurveTo(mx, lineY - arcH, x2, lineY);
+      ctx.stroke();
+
+      // Arrow head
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x2, lineY);
+      ctx.lineTo(x2 - 7, lineY - 10);
+      ctx.lineTo(x2 + 3, lineY - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Jump label
+      ctx.fillStyle = col;
+      ctx.font = 'bold 11px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText('+' + B, mx, lineY - arcH - 5);
+    }
+
+    // Highlight landing points
+    for (let j = 0; j <= A; j++) {
+      const x = margin + j * B * step;
+      ctx.fillStyle = j === A ? '#43a047' : '#333';
+      ctx.beginPath();
+      ctx.arc(x, lineY, j === A ? 7 : 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /* ── FACT FAMILY ── */
+  function renderFacts() {
+    const R = A * B;
+    const container = document.getElementById('fact-family');
+    container.innerHTML = '';
+    const facts = [
+      `${A} × ${B} = ${R}`,
+      `${B} × ${A} = ${R}`,
+      `${R} ÷ ${A} = ${B}`,
+      `${R} ÷ ${B} = ${A}`,
+    ];
+    // Handle edge case where A === B
+    const unique = A === B
+      ? [`${A} × ${B} = ${R}`, `${R} ÷ ${A} = ${B}`]
+      : facts;
+    unique.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'fact-card';
+      card.textContent = f;
+      container.appendChild(card);
+    });
+  }
+
+  // Initial render
+  update();
+</script>
+</body>
+</html>
